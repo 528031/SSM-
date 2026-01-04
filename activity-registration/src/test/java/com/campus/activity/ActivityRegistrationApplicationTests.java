@@ -1,0 +1,19 @@
+package com.campus.activity;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class ActivityRegistrationApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+
+}
+
+
+
+
+
+

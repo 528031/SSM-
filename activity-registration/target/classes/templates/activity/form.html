@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${activity.activityId == null ? '发布活动' : '编辑活动'}">发布活动</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/campus-theme.css}">
+    <style>
+        body {
+            background: var(--info-gradient);
+        }
+        .form-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            margin-top: 30px;
+        }
+        .form-header {
+            border-bottom: 3px solid var(--info-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-campus">
+        <div class="container">
+            <a class="navbar-brand" href="/activity/">校园活动报名系统</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/activity/manage">活动管理</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="form-card">
+            <div class="form-header">
+                <h1><i class="bi bi-plus-circle"></i> 
+                    <span th:text="${activity.activityId == null ? '发布活动' : '编辑活动'}"></span>
+                </h1>
+            </div>
+
+            <form th:action="@{/activity/save}" th:object="${activity}" method="post">
+                <input type="hidden" th:field="*{activityId}">
+                <input type="hidden" th:field="*{organizerId}">
+                <input type="hidden" th:field="*{status}">
+                <input type="hidden" th:field="*{createdAt}">
+
+                <div class="mb-4">
+                    <label class="form-label">活动标题 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" th:field="*{title}" required 
+                           placeholder="请输入活动标题">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">活动描述</label>
+                    <textarea class="form-control" th:field="*{description}" rows="5" 
+                              placeholder="请输入活动描述"></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">活动时间 <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" th:field="*{activityTime}" required>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label">报名截止时间 <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" th:field="*{registrationDeadline}" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">活动地点 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" th:field="*{location}" required 
+                           placeholder="请输入活动地点">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">人数限制</label>
+                    <input type="number" class="form-control" th:field="*{maxParticipants}" 
+                           min="0" placeholder="0表示无限制">
+                    <small class="form-text text-muted">输入0表示不限制人数</small>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-campus-info me-2">
+                        <i class="bi bi-check-circle"></i> 保存
+                    </button>
+                    <a href="/activity/manage" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> 取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 处理日期时间格式转换
+        document.addEventListener('DOMContentLoaded', function() {
+            const activityTimeInput = document.querySelector('input[th\\:field*="activityTime"]');
+            const deadlineInput = document.querySelector('input[th\\:field*="registrationDeadline"]');
+            
+            if (activityTimeInput && activityTimeInput.value) {
+                const date = new Date(activityTimeInput.value);
+                activityTimeInput.value = date.toISOString().slice(0, 16);
+            }
+            
+            if (deadlineInput && deadlineInput.value) {
+                const date = new Date(deadlineInput.value);
+                deadlineInput.value = date.toISOString().slice(0, 16);
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+

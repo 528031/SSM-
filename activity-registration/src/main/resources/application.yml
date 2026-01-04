@@ -1,0 +1,101 @@
+server:
+  port: 8080
+  # 去掉context-path，避免与Controller路径重复
+  # servlet:
+  #   context-path: /activity
+  encoding:
+    charset: UTF-8
+    force: true
+  # 服务器性能优化
+  tomcat:
+    threads:
+      max: 200  # 增加最大线程数
+      min-spare: 10  # 最小空闲线程
+    max-connections: 10000  # 最大连接数
+    connection-timeout: 20000  # 连接超时时间
+  compression:
+    enabled: true  # 启用GZIP压缩
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 1024  # 最小压缩大小
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/campus_activity?characterEncoding=UTF-8&useUnicode=true&useSSL=false&stringtype=unspecified&rewriteBatchedStatements=true
+    username: postgres
+    password: vvw528031
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5  # 减少连接池大小
+      minimum-idle: 2       # 减少最小空闲连接
+      idle-timeout: 60000   # 增加空闲超时时间
+      connection-timeout: 20000  # 减少连接超时时间
+      leak-detection-threshold: 60000  # 启用连接泄漏检测
+      pool-name: CampusActivityHikariPool
+
+  sql:
+    init:
+      mode: never  # 不执行数据初始化脚本，使用现有数据库数据
+
+  jpa:
+    hibernate:
+      ddl-auto: update  # 开发环境用update，生产环境用validate
+      # 注意：如果数据库中有视图依赖表字段，需要先删除视图
+    show-sql: false  # 关闭SQL日志输出，提升性能
+    open-in-view: false  # 关闭open-in-view，提升性能
+    properties:
+      hibernate:
+        format_sql: false
+        # Hibernate性能优化配置
+        generate_statistics: false  # 关闭统计信息收集
+        jdbc:
+          batch_size: 50  # 增加批量处理大小
+        order_inserts: true
+        order_updates: true
+        # 优化查询性能
+        default_batch_fetch_size: 16
+
+  thymeleaf:
+    cache: true  # 开启缓存提升性能
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    servlet:
+      content-type: text/html
+    # 添加Thymeleaf优化配置
+    template-resolver-order: 1
+    render-mode: HTML
+    # 性能优化配置
+    check-template-location: false  # 关闭模板位置检查
+    template-mode: HTML
+    # 缓存配置
+    cache-ttl-ms: 3600000  # 模板缓存1小时
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# MyBatis配置（可选，如果使用MyBatis则取消注释）
+# mybatis:
+#   mapper-locations: classpath:mapper/*.xml
+#   type-aliases-package: com.campus.activity.entity
+#   configuration:
+#     map-underscore-to-camel-case: true
+#     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 日志配置（降低日志级别提升性能）
+logging:
+  level:
+    com.campus.activity: INFO  # 从DEBUG改为INFO，减少日志输出
+    org.springframework.web: WARN
+    org.springframework.security: WARN
+    org.hibernate: WARN  # 减少Hibernate日志
+    org.hibernate.SQL: WARN  # 关闭SQL日志
+
+# 应用配置
+app:
+  qrcode:
+    save-path: ./qrcode/
+  upload:
+    path: ./uploads/

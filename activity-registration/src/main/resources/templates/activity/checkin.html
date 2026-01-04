@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${activity.title} + ' - 签到'">签到</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/campus-theme.css}">
+    <style>
+        body {
+            background: var(--success-gradient);
+        }
+        .checkin-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            margin-top: 30px;
+        }
+        .qr-code-container {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            margin: 30px 0;
+        }
+        .qr-code-container img {
+            max-width: 300px;
+            border: 5px solid white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .info-box {
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-campus">
+        <div class="container">
+            <a class="navbar-brand" href="/activity/">校园活动报名系统</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/activity/manage">活动管理</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="checkin-card">
+            <h1 class="text-center mb-4">
+                <i class="bi bi-qr-code-scan"></i> 活动签到
+            </h1>
+
+            <div class="info-box">
+                <h3 th:text="${activity.title}"></h3>
+                <p class="mb-1"><i class="bi bi-calendar3"></i> 
+                    <span th:text="${#temporals.format(activity.activityTime, 'yyyy-MM-dd HH:mm')}"></span>
+                </p>
+                <p class="mb-0"><i class="bi bi-geo-alt"></i> 
+                    <span th:text="${activity.location}"></span>
+                </p>
+            </div>
+
+            <div class="qr-code-container">
+                <h4 class="mb-3">扫描二维码进行签到</h4>
+                <img th:src="${qrCode}" alt="签到二维码" id="qrCodeImage">
+                <p class="mt-3 text-muted">请使用手机扫描此二维码完成签到</p>
+            </div>
+
+            <div class="text-center">
+                <button class="btn btn-campus-success" onclick="refreshQRCode()">
+                    <i class="bi bi-arrow-clockwise"></i> 刷新二维码
+                </button>
+                <a href="/activity/manage" class="btn btn-secondary ms-2">
+                    <i class="bi bi-arrow-left"></i> 返回管理
+                </a>
+            </div>
+
+            <div class="mt-4">
+                <h5>手动签到</h5>
+                <form id="manualCheckinForm" class="row g-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="studentIdInput" 
+                               placeholder="请输入学号">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" class="btn btn-primary w-100" onclick="manualCheckin()">
+                            <i class="bi bi-check-circle"></i> 确认签到
+                        </button>
+                    </div>
+                </form>
+                <div id="checkinResult" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 从URL路径中提取activityId并作为fallback
+        // 先尝试使用控制器传递的activityId，如果为空则从URL解析
+        let activityId = /*[[${activityId}]]*/ '';
+        
+        // 如果activityId为空或undefined，尝试从URL中解析
+        if (!activityId || activityId === 'null' || activityId === '') {
+            const pathSegments = window.location.pathname.split('/');
+            const checkinIndex = pathSegments.lastIndexOf('checkin');
+            if (checkinIndex !== -1 && checkinIndex + 1 < pathSegments.length) {
+                activityId = pathSegments[checkinIndex + 1];
+                console.log('从URL路径中提取的activityId: ', activityId);
+            }
+        }
+        
+        console.log('使用的activityId: ', activityId);
+
+        function refreshQRCode() {
+            if (!activityId || activityId === 'null' || activityId === '') {
+                alert('活动ID无效');
+                return;
+            }
+            fetch(`/api/activity/${activityId}/qrcode`)
+                .then(response => response.text())
+                .then(qrCode => {
+                    document.getElementById('qrCodeImage').src = qrCode;
+                })
+                .catch(error => {
+                    alert('刷新二维码失败');
+                });
+        }
+
+        function manualCheckin() {
+            const studentId = document.getElementById('studentIdInput').value.trim();
+            if (!studentId) {
+                alert('请输入学号');
+                return;
+            }
+
+            if (!activityId || activityId === 'null' || activityId === '') {
+                alert('活动ID无效，请刷新页面');
+                return;
+            }
+
+            console.log('手动签到 - 活动ID: ' + activityId + ', 学号: ' + studentId);
+
+            const formData = new FormData();
+            formData.append('activityId', activityId);
+            formData.append('studentId', studentId);
+
+            fetch('/api/activity/checkin', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('checkinResult');
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> ${data.message}
+                    </div>`;
+                    document.getElementById('studentIdInput').value = '';
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger">
+                        <i class="bi bi-x-circle"></i> ${data.message || '签到失败'}
+                    </div>`;
+                }
+                setTimeout(() => {
+                    resultDiv.innerHTML = '';
+                }, 3000);
+            })
+            .catch(error => {
+                console.error('签到请求错误: ', error);
+                document.getElementById('checkinResult').innerHTML = 
+                    `<div class="alert alert-danger">签到失败，请重试: ${error.message}</div>`;
+            });
+        }
+    </script>
+</body>
+</html>
+
+
+

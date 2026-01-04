@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>扫码签到</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/campus-theme.css}">
+    <style>
+        body {
+            background: var(--success-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .checkin-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <div class="checkin-card">
+        <h2 class="text-center mb-4">
+            <i class="bi bi-qr-code-scan"></i> 活动签到
+        </h2>
+        
+        <form id="checkinForm">
+            <input type="hidden" id="activityId" th:value="${activityId}">
+            
+            <div class="mb-4">
+                <label class="form-label">请输入您的学号</label>
+                <input type="text" class="form-control form-control-lg" 
+                       id="studentId" placeholder="学号" required autofocus>
+            </div>
+            
+            <div id="resultMessage"></div>
+            
+            <div class="d-grid">
+                <button type="button" class="btn btn-campus-success" onclick="doCheckin()">
+                    <i class="bi bi-check-circle"></i> 确认签到
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const activityId = urlParams.get('activityId') || document.getElementById('activityId').value || '';
+
+        function doCheckin() {
+            const studentId = document.getElementById('studentId').value.trim();
+            if (!studentId) {
+                showMessage('请输入学号', 'danger');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('activityId', activityId);
+            formData.append('studentId', studentId);
+
+            fetch('/api/activity/checkin', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    document.getElementById('studentId').value = '';
+                    document.getElementById('studentId').disabled = true;
+                } else {
+                    showMessage(data.message || '签到失败', 'danger');
+                }
+            })
+            .catch(error => {
+                showMessage('签到失败，请重试', 'danger');
+            });
+        }
+
+        function showMessage(message, type) {
+            const resultDiv = document.getElementById('resultMessage');
+            resultDiv.innerHTML = `<div class="alert alert-${type}">
+                <i class="bi bi-${type === 'success' ? 'check-circle' : 'x-circle'}"></i> ${message}
+            </div>`;
+        }
+
+        // 支持回车键提交
+        document.getElementById('studentId').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                doCheckin();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+

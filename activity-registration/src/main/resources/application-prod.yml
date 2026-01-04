@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://生产数据库地址:5432/campus_activity
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 10
+
+  thymeleaf:
+    cache: true  # 生产环境开启缓存
+
+  jpa:
+    hibernate:
+      ddl-auto: validate  # 生产环境用validate
+
+logging:
+  file:
+    name: logs/activity-registration.log
+  level:
+    com.campus.activity: INFO
